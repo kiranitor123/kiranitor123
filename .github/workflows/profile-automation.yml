@@ -1,0 +1,66 @@
+name: Update Profile Stats & Snake
+
+on:
+  schedule:
+    # Runs daily at 04:00 UTC (00:00 America/La_Paz)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/profile-automation.yml"
+      - "README.md"
+
+permissions:
+  contents: write
+
+jobs:
+  summary-cards:
+    name: Generate Profile Summary Cards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate transparent summary cards
+        uses: vn7n24fzkq/github-profile-summary-cards@release
+        env:
+          GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+        with:
+          USERNAME: ${{ github.repository_owner }}
+          BRANCH_NAME: "main"
+          TIME_ZONE: "America/La_Paz"
+          THEME: "transparent"
+          AUTO_PUSH: true
+
+  contribution-snake:
+    name: Generate Contribution Snake
+    needs: summary-cards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Generate contribution snake SVGs
+        uses: Platane/snk@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          outputs: |
+            assets/github-snake.svg?palette=github-light
+            assets/github-snake-dark.svg?palette=github-dark
+
+      - name: Commit and push snake SVGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/github-snake.svg assets/github-snake-dark.svg
+          if git diff --staged --quiet; then
+            echo "No snake changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: update contribution snake"
+          git push

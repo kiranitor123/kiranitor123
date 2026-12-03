@@ -29,6 +29,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.SUMMARY_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
         with:
           USERNAME: ${{ github.repository_owner }}
+          NAME: "Rolando Alvarez Faye"
           BRANCH_NAME: "main"
           TIME_ZONE: "America/La_Paz"
           THEME: "transparent"
